@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Я люблю тебя на разных языках</title>
+<meta name="claude:search" content="Интерактивное признание в любви: по нажатию фраза «я люблю тебя» сменяется на десятках языков и заполняет экран, в конце появляется крупное признание по-русски. Романтическая открытка в хакерском стиле: цифровой дождь и вращающееся объёмное сердце из фраз.">
+<style>
+html,body{height:100%;margin:0;overflow:hidden;background:#010604}
+body{color:#d9ffe8;font-family:ui-monospace,'SF Mono',Menlo,monospace;-webkit-tap-highlight-color:transparent}
+canvas{position:fixed;inset:0;width:100%;height:100%}
+#ui{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:env(safe-area-inset-top,0) 20px env(safe-area-inset-bottom,0);border:0;background:none;color:inherit;font:inherit;width:100%;cursor:pointer}
+#big{font-size:clamp(28px,9vw,72px);font-weight:700;text-shadow:0 0 24px #00ff88,0 0 6px #000}
+#sub{font-size:14px;margin-top:16px;color:#6dffac;text-shadow:0 0 6px #000}
+#ui.end{justify-content:flex-end;padding-bottom:calc(32px + env(safe-area-inset-bottom,0px))}
+#ui.end #big{font-size:clamp(24px,7vw,48px)}
+</style>
+</head>
+<body>
+<canvas id="c" aria-hidden="true"></canvas>
+<button id="ui"><span id="big">Мне нужно тебе кое-что сказать</span><span id="sub">Нажми на экран</span></button>
+<script>
+const L=`Английский|I love you
+Испанский|Te quiero
+Французский|Je t’aime
+Немецкий|Ich liebe dich
+Итальянский|Ti amo
+Португальский|Eu te amo
+Нидерландский|Ik hou van jou
+Шведский|Jag älskar dig
+Норвежский|Jeg elsker deg
+Датский|Jeg elsker dig
+Исландский|Ég elska þig
+Финский|Minä rakastan sinua
+Эстонский|Ma armastan sind
+Латышский|Es tevi mīlu
+Литовский|Aš tave myliu
+Польский|Kocham cię
+Чешский|Miluji tě
+Словацкий|Ľúbim ťa
+Словенский|Ljubim te
+Хорватский|Volim te
+Сербский|Волим те
+Болгарский|Обичам те
+Македонский|Те сакам
+Украинский|Я тебе кохаю
+Белорусский|Я цябе кахаю
+Румынский|Te iubesc
+Венгерский|Szeretlek
+Албанский|Të dua
+Греческий|Σ’ αγαπώ
+Турецкий|Seni seviyorum
+Азербайджанский|Mən səni sevirəm
+Казахский|Мен сені жақсы көремін
+Киргизский|Мен сени сүйөм
+Узбекский|Men seni sevaman
+Татарский|Мин сине яратам
+Таджикский|Ман туро дӯст медорам
+Туркменский|Men seni söýýärin
+Монгольский|Би чамд хайртай
+Армянский|Ես քեզ սիրում եմ
+Грузинский|მე შენ მიყვარხარ
+Иврит|אני אוהב אותך
+Арабский|أنا أحبك
+Персидский|دوستت دارم
+Хинди|मैं तुमसे प्यार करता हूँ
+Бенгальский|আমি তোমাকে ভালোবাসি
+Панджаби|ਮੈਂ ਤੈਨੂੰ ਪਿਆਰ ਕਰਦਾ ਹਾਂ
+Тамильский|நான் உன்னை காதலிக்கிறேன்
+Телугу|నేను నిన్ను ప్రేమిస్తున్నాను
+Малаялам|ഞാൻ നിന്നെ സ്നേഹിക്കുന്നു
+Непальский|म तिमीलाई माया गर्छु
+Китайский|我爱你
+Японский|愛してる
+Корейский|사랑해
+Тайский|ผมรักคุณ
+Вьетнамский|Anh yêu em
+Индонезийский|Aku cinta kamu
+Малайский|Saya cintakan awak
+Тагальский|Mahal kita
+Кхмерский|ខ្ញុំស្រលាញ់អ្នក
+Суахили|Nakupenda
+Зулу|Ngiyakuthanda
+Коса|Ndiyakuthanda
+Африкаанс|Ek is lief vir jou
+Амхарский|እወድሻለሁ
+Сомалийский|Waan ku jeclahay
+Йоруба|Mo nífẹ̀ẹ́ rẹ
+Хауса|Ina son ki
+Малагасийский|Tiako ianao
+Гавайский|Aloha wau iā ʻoe
+Самоанский|Ou te alofa ia te oe
+Маори|Kei te aroha au i a koe
+Ирландский|Tá grá agam duit
+Валлийский|Rwy’n dy garu di
+Шотландский гэльский|Tha gaol agam ort
+Бретонский|Da garout a ran
+Баскский|Maite zaitut
+Каталанский|T’estimo
+Галисийский|Quérote
+Мальтийский|Inħobbok
+Латынь|Te amo
+Эсперанто|Mi amas vin
+Гаитянский креольский|Mwen renmen ou`.split('\n').map(s=>s.split('|'));
+const $=id=>document.getElementById(id),c=$('c'),x=c.getContext('2d'),R=Math.random;
+let W,H,drops=[],start=0,busy=false,timer;
+function size(){const r=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;c.width=W*r;c.height=H*r;x.setTransform(r,0,0,r,0,0);drops=Array.from({length:Math.ceil(W/18)},(_,i)=>({x:i*18,y:R()*H,v:40+R()*90}))}
+addEventListener('resize',size);size();
+const P=Array.from({length:3600},(_,i)=>{
+  const t=R()*Math.PI*2,word=i<45,k=word?.4+R()*.45:i%2?1-R()*.06:Math.pow(R(),.25);
+  return {x:16*Math.sin(t)**3*k,y:-(13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t))*k-2,
+    z:(R()-.5)*11*Math.sqrt(1-k*k*.8),sx:(R()-.5)*90,sy:(R()-.5)*120,d:R()*.8,t:word?L[i%L.length][1]:null}});
+let last=0;
+function frame(ms){
+  const dt=Math.min((ms-last)/1000,.05);last=ms;
+  x.globalAlpha=1;x.fillStyle='#010604';x.fillRect(0,0,W,H);
+  x.font='13px monospace';x.textAlign='center';
+  for(const d of drops){d.y=(d.y+d.v*dt)%(H+200);for(let j=0;j<10;j++){x.fillStyle='rgba(0,255,120,'+(.22-j*.021)+')';x.fillText((Math.floor(d.y/16)+j)%2,d.x,d.y-j*16)}}
+  if(start){
+    const T=(ms-start)/1000,a=Math.sin(T*.7)*.5,cos=Math.cos(a),sin=Math.sin(a);
+    const beat=1+.05*Math.max(0,Math.sin(T*4.2))**8,S=Math.min(W/38,H/44)*beat;
+    x.globalCompositeOperation='lighter';
+    for(const p of P){
+      let e=Math.min(1,Math.max(0,(T-p.d)/2.2));e=1-(1-e)**3;
+      const X=p.sx+(p.x-p.sx)*e,Y=p.sy+(p.y-p.sy)*e,Z=p.z*e,rx=X*cos+Z*sin,rz=Z*cos-X*sin,k=46/(46-rz);
+      const px=W/2+rx*S*k,py=H*.43+Y*S*k;
+      x.globalAlpha=Math.max(.12,Math.min(1,.6+rz/16))*e;
+      if(p.t){x.fillStyle='#b8ffd6';x.font=(S*.65*k).toFixed(1)+'px monospace';x.fillText(p.t,px,py)}
+      else{x.fillStyle='#00e676';x.fillRect(px,py,2.2*k,2.2*k)}
+    }
+    x.globalCompositeOperation='source-over';
+  }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+function say(a,b){$('big').textContent=a;$('sub').textContent=b;$('big').animate([{opacity:0,filter:'blur(8px)'},{opacity:1,filter:'blur(0)'}],150)}
+$('ui').onclick=()=>{
+  if(busy)return;busy=true;start=0;$('ui').className='';let i=0;
+  timer=setInterval(()=>{
+    if(i<L.length){say(L[i][1],L[i][0]);i++}
+    else{clearInterval(timer);busy=false;start=performance.now();$('ui').className='end';say('Я люблю тебя','Нажми, чтобы повторить')}
+  },160);
+};
+</script>
+</body>
+</html>
